@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sitio de Bienes Raíces - Demo</title>
+  <meta name="description" content="Sitio de bienes raíces estático, gratuito y persistente (usa localStorage)." />
+  <!-- Icono simple -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23007acc'/%3E%3Ctext x='50' y='57' font-size='50' text-anchor='middle' fill='white'%3E🏠%3C/text%3E%3C/svg%3E">
+  <style>
+    /* Simple responsive design */
+    :root{--accent:#007acc;--muted:#666}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0;color:#222}
+    header{background:linear-gradient(90deg,var(--accent),#005f9a); color:white; padding:28px 18px}
+    .container{max-width:1100px;margin:0 auto;padding:18px}
+    h1{margin:0;font-size:1.4rem}
+    p.lead{margin:8px 0 0;opacity:.95}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    /* Card */
+    .card{background:white;border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    .listings{display:grid;gap:12px}
+    .listing{display:flex;gap:12px;align-items:flex-start}
+    .thumb{width:120px;height:80px;border-radius:8px;flex:0 0 120px;background-size:cover;background-position:center}
+    .meta{flex:1}
+    .price{font-weight:700;color:var(--accent)}
+    .muted{color:var(--muted);font-size:.9rem}
+    form .row{display:flex;gap:8px}
+    form label{font-size:.85rem;margin-bottom:6px;display:block}
+    input,textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid #e5e7eb}
+    button{background:var(--accent);color:white;padding:10px 12px;border-radius:8px;border:0;cursor:pointer}
+    .small{font-size:.85rem}
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:.9rem}
+    .actions{display:flex;gap:8px;margin-top:8px}
+    .chip{background:#f3f4f6;padding:6px 8px;border-radius:999px;font-size:.85rem}
+    .search{display:flex;gap:8px;margin-bottom:12px}
+    .empty{padding:24px;text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Sitio de Bienes Raíces — Demo gratuito</h1>
+      <p class="lead">Plantilla estática, fácil de personalizar y con almacenamiento local para que tus anuncios <strong>no se pierdan</strong>.</p>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top:14px">
+    <div class="grid">
+      <!-- Left: listado -->
+      <section>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>Propiedades recientes</strong>
+              <div class="muted small">Administra anuncios desde la derecha. Datos guardados localmente.</div>
+            </div>
+            <div class="chip">Offline / Gratis</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="search">
+              <input id="searchInput" placeholder="Buscar ciudad, barrio o precio" />
+              <select id="filterType">
+                <option value="">Todos</option>
+                <option value="Venta">Venta</option>
+                <option value="Arriendo">Arriendo</option>
+              </select>
+              <button id="clearSearch">Limpiar</button>
+            </div>
+
+            <div id="listings" class="listings"></div>
+            <div id="emptyState" class="empty" style="display:none">No hay propiedades. Agrega la primera desde el formulario.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="exportBtn" class="small">Exportar JSON</button>
+          <button id="importBtn" class="small">Importar JSON</button>
+          <input type="file" id="importFile" accept="application/json" style="display:none" />
+          <button id="clearBtn" class="small">Borrar todo</button>
+        </div>
+      </section>
+
+      <!-- Right: formulario de administracion -->
+      <aside>
+        <div class="card">
+          <strong>Agregar / editar propiedad</strong>
+          <form id="propForm" style="margin-top:10px">
+            <label>Tipo</label>
+            <select id="type" required><option>Venta</option><option>Arriendo</option></select>
+            <label>Título</label>
+            <input id="title" required placeholder="Casa amplia en centro" />
+            <label>Ciudad / Barrio</label>
+            <input id="location" required placeholder="Bogotá, Chapinero" />
+            <label>Precio (ej: 350000000 o 1500000)</label>
+            <input id="price" type="number" required />
+            <label>Descripción</label>
+            <textarea id="desc" rows="4" placeholder="Detalles..."></textarea>
+            <label>URL imagen (opcional)</label>
+            <input id="img" placeholder="https://...jpg" />
+            <div class="actions">
+              <button type="submit">Guardar anuncio</button>
+              <button type="button" id="cancelEdit">Cancelar</button>
+            </div>
+            <input type="hidden" id="editingId" />
+          </form>
+        </div>
+
+        <div style="margin-top:12px" class="card small muted">
+          <strong>Instrucciones rápidas</strong>
+          <ol style="padding-left:18px">
+            <li>Abre este archivo en tu navegador para probar localmente.</li>
+            <li>Los anuncios se guardan en tu navegador (localStorage).</li>
+            <li>Para publicar gratis: sube este archivo a GitHub Pages o Netlify (ver más abajo).</li>
+          </ol>
+        </div>
+
+        <div style="margin-top:12px" class="card small muted">
+          <strong>Consejo para durar</strong>
+          <p class="small">Haz exportes regulares (JSON) de tus anuncios y guarda copia en Google Drive o GitHub. Si quieres datos compartidos entre varios usuarios necesitarás un backend (puedo añadir uno gratis usando Google Sheets o Airtable).</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    Plantilla gratuita • Puedes pedirme que personalice colores, logos y textos.
+  </footer>
+
+  <script>
+    // Almacenamiento local
+    const STORAGE_KEY = 'bienesraices_demo_v1'
+
+    // Utilidades
+    const $ = id => document.getElementById(id)
+    function uid() { return 'id_' + Math.random().toString(36).slice(2,9) }
+
+    // Carga inicial (si no hay datos, ponemos ejemplos)
+    function seedData(){
+      const examples = [
+        {id:uid(),type:'Venta',title:'Casa familiar con jardín',location:'Medellín, El Poblado',price:450000000,desc:'Casa 4 hab, 3 baños, garaje',img:''},
+        {id:uid(),type:'Arriendo',title:'Apartamento céntrico',location:'Bogotá, Centro',price:1800000,desc:'2 hab, cercano a transporte',img:''}
+      ]
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(examples))
+      return examples
+    }
+
+    function loadData(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY)
+        if(!raw) return seedData()
+        return JSON.parse(raw)
+      }catch(e){
+        console.error('Error parseando datos, reseteando', e)
+        return seedData()
+      }
+    }
+
+    function saveData(list){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+    }
+
+    // Render
+    function formatPrice(p){
+      if(!p) return ''
+      return Number(p).toLocaleString('es-CO')
+    }
+
+    function renderList(filterText='',typeFilter=''){
+      const container = $('listings')
+      container.innerHTML = ''
+      const list = loadData().filter(item=>{
+        const matchText = (item.title + ' ' + item.location + ' ' + item.desc + ' ' + item.price).toLowerCase().includes(filterText.toLowerCase())
+        const matchType = typeFilter? item.type===typeFilter : true
+        return matchText && matchType
+      })
+      if(list.length===0){$('emptyState').style.display='block'}else{$('emptyState').style.display='none'}
+      list.forEach(item=>{
+        const el = document.createElement('div')
+        el.className='listing card'
+        el.innerHTML = `
+          <div class="thumb" style="background-image:url('${item.img||'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\'%3E%3Crect width=\'100%\' height=\'100%\' fill=\'%23f3f4f6\'/%3E%3Ctext x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23999\' font-size=\'20\'%3EImagen%20sin%20url%3C/text%3E%3C/svg%3E'}"></div>
+          <div class="meta">
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div>
+                <div class="price">${formatPrice(item.price)} COP</div>
+                <div><strong>${item.title}</strong></div>
+                <div class="muted">${item.location} • ${item.type}</div>
+              </div>
+              <div style="text-align:right">
+                <button data-id="${item.id}" class="editBtn small">Editar</button>
+                <button data-id="${item.id}" class="delBtn small">Eliminar</button>
+              </div>
+            </div>
+            <div style="margin-top:8px" class="muted small">${item.desc || ''}</div>
+          </div>
+        `
+        container.appendChild(el)
+      })
+      // attach events
+      document.querySelectorAll('.delBtn').forEach(b=>b.addEventListener('click',e=>{
+        const id = e.currentTarget.getAttribute('data-id')
+        if(confirm('Eliminar este anuncio?')){
+          const data = loadData().filter(x=>x.id!==id)
+          saveData(data); renderList($( 'searchInput').value, $('filterType').value)
+        }
+      }))
+      document.querySelectorAll('.editBtn').forEach(b=>b.addEventListener('click',e=>{
+        const id = e.currentTarget.getAttribute('data-id')
+        const item = loadData().find(x=>x.id===id)
+        if(!item) return
+        $('editingId').value = item.id
+        $('type').value = item.type
+        $('title').value = item.title
+        $('location').value = item.location
+        $('price').value = item.price
+        $('desc').value = item.desc
+        $('img').value = item.img
+        window.scrollTo({top:0,behavior:'smooth'})
+      }))
+    }
+
+    // Form
+    $('propForm').addEventListener('submit',e=>{
+      e.preventDefault()
+      const id = $('editingId').value || uid()
+      const payload = {
+        id,
+        type:$('type').value,
+        title:$('title').value,
+        location:$('location').value,
+        price: Number($('price').value),
+        desc:$('desc').value,
+        img:$('img').value
+      }
+      const data = loadData()
+      const exists = data.find(x=>x.id===id)
+      if(exists){
+        const next = data.map(x=>x.id===id?payload:x)
+        saveData(next)
+      }else{
+        data.unshift(payload)
+        saveData(data)
+      }
+      $('propForm').reset(); $('editingId').value=''
+      renderList($('searchInput').value, $('filterType').value)
+    })
+
+    $('cancelEdit').addEventListener('click',()=>{ $('propForm').reset(); $('editingId').value='' })
+
+    // Search and filters
+    $('searchInput').addEventListener('input',e=> renderList(e.target.value, $('filterType').value))
+    $('filterType').addEventListener('change',()=> renderList($('searchInput').value, $('filterType').value))
+    $('clearSearch').addEventListener('click',()=>{ $('searchInput').value=''; $('filterType').value=''; renderList() })
+
+    // Export / Import
+    $('exportBtn').addEventListener('click',()=>{
+      const data = localStorage.getItem(STORAGE_KEY)||'[]'
+      const blob = new Blob([data],{type:'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = 'propiedades.json'; a.click()
+      URL.revokeObjectURL(url)
+    })
+    $('importBtn').addEventListener('click',()=> $('importFile').click())
+    $('importFile').addEventListener('change',e=>{
+      const f = e.target.files[0]; if(!f) return
+      const reader = new FileReader(); reader.onload = ev=>{
+        try{ const json = JSON.parse(ev.target.result); if(Array.isArray(json)){ saveData(json); renderList(); alert('Importado correctamente') } else alert('Formato inválido') }catch(err){alert('JSON inválido')}
+      }; reader.readAsText(f)
+    })
+
+    $('clearBtn').addEventListener('click',()=>{ if(confirm('Borrar todos los anuncios?')){ localStorage.removeItem(STORAGE_KEY); renderList() } })
+
+    // Inicializa UI
+    renderList()
+
+    // Nota: Si quieres tener datos compartidos entre varios dispositivos o usuarios,
+    // puedo añadir integración con Google Sheets, Airtable (ambos ofrecen planes gratuitos),
+    // o agregar un backend gratis con Supabase/Realtime. Pídemelo y lo preparo.
+
+  </script>
+
+  <!--
+    DEPLOY RÁPIDO (INSTRUCCIONES)
+    1) Prueba localmente: guarda este archivo como index.html y ábrelo en tu navegador.
+    2) GitHub Pages: crea un repositorio nuevo en GitHub, sube index.html y activa Pages en la rama main (o gh-pages). GitHub Pages es gratuito.
+    3) Netlify: arrastra este archivo a Netlify Drop (o conecta tu repo). Netlify ofrece hosting gratuito con dominio *.netlify.app.
+    4) Durabilidad: exporta tus anuncios periódicamente (botón Exportar JSON) y guárdalos en Google Drive o GitHub.
+
+    Si quieres, puedo:
+      - Personalizar colores, logo y textos.
+      - Añadir formulario de contacto que envíe correos usando Formspree o Netlify Forms (gratis).
+      - Conectar a Google Sheets/Airtable para que múltiples agentes puedan editar anuncios.
+  -->
+</body>
+</html>
